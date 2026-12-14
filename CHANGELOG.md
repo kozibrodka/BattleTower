@@ -1,1 +1,2 @@
 - Fixed Crash on Tower Collapse caused by undisclosed mod/modpack configuration
+- Fixed Client side particles and sounds not appearing

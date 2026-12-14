@@ -37,25 +37,19 @@ public class GolemListener {
         EntrypointManager.registerLookup(MethodHandles.lookup());
     }
 
-    ///////////////ADD
+    /////////////// DEV dbug
     public static Item przedmiot2;
     @EventListener
     private void registerItems(ItemRegistryEvent event) {
 //        przedmiot2 = new Siekierka(Identifier.of(MOD_ID, "siekierka")).setTranslationKey(MOD_ID, "siekierka");
 //        horsesaddle = new HorseSaddle(Identifier.of(MOD_ID, "horsesaddle")).setTranslationKey(MOD_ID, "horsesaddle");
     }
-    //////////////ADD
+    //////////////
 
 
     @Entrypoint.Namespace
     public static Namespace MOD_ID = Null.get();
     public static long time;
-
-    @Environment(EnvType.CLIENT)
-    public static Minecraft mc;
-
-    @Environment(EnvType.SERVER)
-    public static MinecraftServer mcServ;
 
     @EventListener
     private static void registerEntities(EntityRegisterEvent event) {
@@ -64,11 +58,6 @@ public class GolemListener {
         event.register(Identifier.of(MOD_ID, "GolemFireball"), EntityGolemFireball.class);
 
         time = System.currentTimeMillis();
-        if(FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT){
-            mc = (Minecraft) FabricLoader.getInstance().getGameInstance();
-        }else{
-            mcServ = (MinecraftServer) FabricLoader.getInstance().getGameInstance();
-        }
     }
 
     @EventListener

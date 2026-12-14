@@ -59,7 +59,7 @@ public class DestroyerSystem {
 
         /// DEBUG
 
-        if(FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT){
+        if(EnvTool.isEnvClient()){
             if(mc != null && mc.player != null && mc.world != null) {
                 if(System.currentTimeMillis() > GolemListener.time + 1000L) {
                     for(int i = 0; i < TowerDestroyers.size(); ++i) {
@@ -81,13 +81,10 @@ public class DestroyerSystem {
     }
 
     @Environment(EnvType.CLIENT)
-    public static Minecraft mc;
-//    public static Minecraft mc = (Minecraft) FabricLoader.getInstance().getGameInstance();
-
+    public static Minecraft mc; /// z początku NULL, dopiero wstawiony mc przy śmierci pierwszego golema.
 
     @Environment(EnvType.SERVER)
-    public static MinecraftServer mcServ;
-//    public static MinecraftServer mcServ = (MinecraftServer) FabricLoader.getInstance().getGameInstance();
+    public static MinecraftServer mcServ; /// z początku NULL, dopiero wstawiony mcServ przy śmierci pierwszego golema.
 
     public static void registerTowerDestroyer(TowerDestroyer td) {
         TowerDestroyers.add(td);

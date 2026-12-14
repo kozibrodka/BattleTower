@@ -30,6 +30,7 @@ public class EntityGolem extends MonsterEntity implements MobSpawnDataProvider {
 	public Vec3i towerTopCoord = null;
 	private int maxHealth;
 	private boolean constructed;
+	private boolean dataStored;
 
 	public EntityGolem(World world, int diff) {
 		super(world);
@@ -85,11 +86,12 @@ public class EntityGolem extends MonsterEntity implements MobSpawnDataProvider {
 
 	@Override
     public void markDead() {
-		if(health <= 0) { /// Should work for all player on world.
-			if(world.isRemote) {
-				towerTopCoord = new Vec3i(dataTracker.getInt(17), dataTracker.getInt(18), dataTracker.getInt(19));;
+		if(health <= 0) {
+			if(world.isRemote) { /// Client side Destroyer Registration for all players
+				towerTopCoord = new Vec3i(dataTracker.getInt(17), dataTracker.getInt(18), dataTracker.getInt(19));
 				if (GeneratorStarter.config.tower_destroyer && towerTopCoord.y != -1 && world.getClosestPlayer(this, 24.0D) != null && !constructed) {
-					((Minecraft) FabricLoader.getInstance().getGameInstance()).inGameHud.addChatMessage("The Tower Guardian has fallen! Without it's energy, the tower will collapse...");
+					GolemHelperCL.mc.inGameHud.addChatMessage("The Tower Guardian has fallen! Without it's energy, the tower will collapse...");
+					DestroyerSystem.mc = GolemHelperCL.mc; /// previously missing piece
 					DestroyerSystem.registerTowerDestroyer(new TowerDestroyer(world, towerTopCoord, System.currentTimeMillis(), world.getClosestPlayer(this, 24.0D)));
 					constructed = true;
 				}
@@ -122,7 +124,7 @@ public class EntityGolem extends MonsterEntity implements MobSpawnDataProvider {
 			{
 				dropItem(Block.SLAB.id, 1);
 			}
-			/// NEW - unbalanced imo
+			/// NEW - unbalanced imo - atomycstrykers loot
 //			int i = drops;
 //			int k;
 //			for(k = 0; k < i; ++k) {
@@ -135,20 +137,14 @@ public class EntityGolem extends MonsterEntity implements MobSpawnDataProvider {
 //				dropItem(Block.CLAY.id, 1);
 //			}
 			///
-			towerTopCoord = new Vec3i(dataTracker.getInt(17), dataTracker.getInt(18), dataTracker.getInt(19));;
-			if(towerTopCoord.y != -1 && target != null && GeneratorStarter.config.tower_destroyer) {
-				if(FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT){
-//					if(GolemListener.mc != null) { /// czy to potrzebne? kaosveren cos dal //TODO nie wiadomo czemu w modpacku crashuje?
-//						GolemListener.mc.inGameHud.addChatMessage("The Tower Guardian has fallen! Without it's energy, the tower will collapse...");
-//					}
+			towerTopCoord = new Vec3i(dataTracker.getInt(17), dataTracker.getInt(18), dataTracker.getInt(19));
+			if(towerTopCoord.y != -1 && target != null && GeneratorStarter.config.tower_destroyer) {  /// Host side Destroyer Registration
+				if(EnvTool.isEnvClient()){
 					GolemHelperCL.mc.inGameHud.addChatMessage("The Tower Guardian has fallen! Without it's energy, the tower will collapse...");
 					DestroyerSystem.mc = GolemHelperCL.mc;
 				}else{
-//					if(GolemListener.mcServ != null) {
-//						GolemListener.mcServ.sendMessage("The Tower Guardian has fallen! Without it's energy, the tower will collapse...");
-					GolemHelperSV.mcServ.sendMessage("The Tower Guardian has fallen! Without it's energy, the tower will collapse...");
+					GolemHelperSV.mcServ.sendMessage("Battle Towers Collapse Event registered at x: " + towerTopCoord.x + " y: " + towerTopCoord.y + " z: " + towerTopCoord.z);
 					DestroyerSystem.mcServ = GolemHelperSV.mcServ;
-//					}
 				}
 				DestroyerSystem.registerTowerDestroyer(new TowerDestroyer(world, towerTopCoord, System.currentTimeMillis(), target));
 			}
@@ -174,25 +170,12 @@ public class EntityGolem extends MonsterEntity implements MobSpawnDataProvider {
 			PlayerEntity targetNearby = world.getClosestPlayer(this, 6.0D);
 			if(targetNearby != null && canSee(targetNearby)) {
 				setDormant(0);
-				if((int)y > 90) {
-//					towerTopCoord = new Vec3i((int)x, (int)y, (int)z);
-					dataTracker.set(17, (int)x);
-					dataTracker.set(18, (int)y);
-					dataTracker.set(19, (int)z);
-				}
 				world.broadcastEntityEvent(this, (byte)6);
 				world.playSound(x, y, z, "ambient.cave.cave", 0.7F, 1.0F);
 				world.playSound(this, "battletower:golemawaken", getSoundVolume() * 2.0F, ((random.nextFloat() - random.nextFloat()) * 0.2F + 1.0F) * 1.8F);
 				rageCounter = 175;
 			}
 		} else if(target != null) {
-			if(dataTracker.getInt(18) == -1) {
-//				towerTopCoord = new Vec3i((int)x, (int)y, (int)z);
-				dataTracker.set(17, (int)x);
-				dataTracker.set(18, (int)y);
-				dataTracker.set(19, (int)z);
-			}
-
 			boolean var10 = target.getSquaredDistance(this) < 36.0D;
 			if(var10 && explosionAttack != 1 && (!var10 || y - target.y <= 0.3D)) {
 				rageCounter = 175;
@@ -237,38 +220,29 @@ public class EntityGolem extends MonsterEntity implements MobSpawnDataProvider {
 
 	}
 
-//	@Environment(EnvType.SERVER)
-//	public void coordsPacket(World world, int x, int y, int z) {
-//		List list2 = world.players;
-//		if (list2.size() != 0) {
-//			for (int k = 0; k < list2.size(); k++) {
-//				ServerPlayerEntity player1 = (ServerPlayerEntity) list2.get(k);
-//				PacketHelper.sendTo(player1, new CoordsPacket(x, y, z, this.id));
-//			}
-//		}
-//	}
-
-//	public void clientLook(){
-//		if(getDormant() == 1) {
-//			PlayerEntity targetNearby = world.getClosestPlayer(this, 6.0D);
-//			if(targetNearby != null && canSee(targetNearby)) {
-//				setDormant(0);
-//				if((int)y > 90) {
-//					towerTopCoord = new Vec3i((int)x, (int)y, (int)z);
-//				}
-//			}
-//		} else if(target != null) {
-//			if (towerTopCoord == null) {
-//				towerTopCoord = new Vec3i((int) x, (int) y, (int) z);
-//			}
-//		}
-//	}
+	public boolean areCoordsSaved(){
+		if(dataTracker.getInt(17) == -1 && dataTracker.getInt(18) == -1 && dataTracker.getInt(19) == -1){
+			return false;
+		}else{
+			return true;
+		}
+	}
 
 	@Override
     public void tick() {
 		if(world.isRemote){
 			super.tick();
 			return;
+		}else{
+			/// Storing Coords
+			if(!dataStored){
+				if(!areCoordsSaved()){
+					dataTracker.set(17, (int)this.x);
+					dataTracker.set(18, (int)this.y);
+					dataTracker.set(19, (int)this.z);
+				}
+				dataStored = true;
+			}
 		}
 
 		if(getDormant() == 0) {
